@@ -17,6 +17,7 @@ Czujniki Tuya (pralnia, sypialnia, dwor) są odczytywane przez chmurę Tuya.
 | `tuya_sensors.py` | odczyt czujników Tuya (pralnia, sypialnia, dwor) z chmury Tuya |
 | `publisher.py` | wysyłka `temperatures.txt`, `monkey.txt` i `temperatures_<nazwa>.txt` na GitHub |
 | `tools/led_test.py` | test sprzętu LED |
+| `tools/make_colors.py` | generuje `colors.py` (skala w stylu Windy) |
 | `tools/kolory_test.py` | wszystkie diody naraz w kolorach skal (sprawdzanie kolorów) |
 
 ## Instalacja
