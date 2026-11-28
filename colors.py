@@ -3,15 +3,15 @@
 Każda lista ma jeden kolor na jedną diodę. Dioda o indeksie i zapala się,
 gdy temperatura jest równa lub wyższa niż temperatura podana w komentarzu.
 Kolory w stylu skali temperatury Windy, z wyraźnym przeskokiem między 0 a +1 °C.
-Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny), płynna, bez przeskoku.
+Skala domowa to kolory zewnętrzne od +1 do +40 °C, ściśnięte (w nawiasie odpowiednik zewnętrzny).
 """
 
 COLORS_EXT = [  # temperatura zewnętrzna, od -20 °C (61 diod)
-    0x7562FF,  # -20 °C
-    0x7575FF,  # -19 °C
-    0x7488FF,  # -18 °C
-    0x74A3FF,  # -17 °C
-    0x73C2FF,  # -16 °C
+    0x8F1FFF,  # -20 °C
+    0x8A2EFF,  # -19 °C
+    0x833FFF,  # -18 °C
+    0x7E54FF,  # -17 °C
+    0x7892FF,  # -16 °C
     0x72E1FF,  # -15 °C
     0x70EAFF,  # -14 °C
     0x6CF4FF,  # -13 °C
@@ -71,25 +71,25 @@ COLORS_EXT = [  # temperatura zewnętrzna, od -20 °C (61 diod)
 ]
 
 COLORS_INT = [  # temperatura w domu, od 10 °C (21 diod)
-    0x7562FF,  # 10 °C  (-20 °C)
-    0x74A3FF,  # 11 °C  (-17 °C)
-    0x70EAFF,  # 12 °C  (-14 °C)
-    0x63FFFA,  # 13 °C  (-11 °C)
-    0x55FFFC,  # 14 °C  (-8 °C)
-    0x45EAFF,  # 15 °C  (-5 °C)
-    0x4AFFC4,  # 16 °C  (-2 °C)
-    0x4CFF79,  # 17 °C  (+1 °C)
-    0x4CFF39,  # 18 °C  (+4 °C)
-    0x6EFF16,  # 19 °C  (+7 °C)
-    0xB1FF07,  # 20 °C  (+10 °C)
-    0xFBFF03,  # 21 °C  (+13 °C)
-    0xFFC601,  # 22 °C  (+16 °C)
-    0xFF9900,  # 23 °C  (+19 °C)
-    0xFF7300,  # 24 °C  (+22 °C)
-    0xFF5000,  # 25 °C  (+25 °C)
-    0xEF2F01,  # 26 °C  (+28 °C)
-    0xD71A01,  # 27 °C  (+31 °C)
-    0xB11201,  # 28 °C  (+34 °C)
-    0x8D0C01,  # 29 °C  (+37 °C)
-    0x6A0800,  # 30 °C  (+40 °C)
+    0x2AFF2A,  # 10 °C  (+1.0 °C)
+    0x4DFF43,  # 11 °C  (+3.0 °C)
+    0x4DFF29,  # 12 °C  (+4.9 °C)
+    0x6DFF18,  # 13 °C  (+6.8 °C)
+    0x95FF0C,  # 14 °C  (+8.8 °C)
+    0xC3FF06,  # 15 °C  (+10.8 °C)
+    0xF4FF03,  # 16 °C  (+12.7 °C)
+    0xFFDF01,  # 17 °C  (+14.7 °C)
+    0xFFBB00,  # 18 °C  (+16.6 °C)
+    0xFF9F00,  # 19 °C  (+18.6 °C)
+    0xFF8700,  # 20 °C  (+20.5 °C)
+    0xFF6C00,  # 21 °C  (+22.4 °C)
+    0xFF5500,  # 22 °C  (+24.4 °C)
+    0xF74000,  # 23 °C  (+26.4 °C)
+    0xEE2C01,  # 24 °C  (+28.3 °C)
+    0xE21D01,  # 25 °C  (+30.2 °C)
+    0xC81701,  # 26 °C  (+32.2 °C)
+    0xAF1101,  # 27 °C  (+34.1 °C)
+    0x970E01,  # 28 °C  (+36.1 °C)
+    0x800A00,  # 29 °C  (+38.0 °C)
+    0x6A0800,  # 30 °C  (+40.0 °C)
 ]

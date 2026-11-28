@@ -7,9 +7,9 @@ Uruchom z katalogu projektu (bez sudo, nie dotyka diod):
 Założenia:
 - Kolory bazowe pochodzą ze skali Windy (odczytane z jej paska legendy).
 - Między 0 °C a +1 °C jest wyraźny przeskok: 0 °C = niebieski, +1 °C = zielony.
-- Skala domowa (10–30 °C) to ta sama skala co zewnętrzna (-20…+40 °C), tylko
-  "ściśnięta" 3 razy: 1 °C w domu = 3 °C na zewnątrz (10→-20, 20→+10, 30→+40),
-  i jest płynna – bez przeskoku (błękit przechodzi w zieleń w okolicach 16–18 °C).
+- Skala domowa (10–30 °C) to kolory zewnętrzne od +1 do +40 °C, "ściśnięte":
+  10 °C → +1 °C (zieleń), 20 °C → ok. +20 °C (złoty), 30 °C → +40 °C (ciemna czerwień).
+  Zaczyna się za przeskokiem, więc jest płynna.
 - Ekran wyświetla kolory z korekcją gamma, a diody WS2812 świecą liniowo.
   Dlatego kolory są przeliczane (GAMMA) i rozjaśniane do pełnej jasności,
   inaczej na diodach wychodzą blade, prawie białe. Gorący koniec skali
@@ -21,8 +21,8 @@ from pathlib import Path
 
 # Kolory ze skali Windy: (temperatura °C, kolor na ekranie)
 WINDY_STOPS = [
-    (-20, 0x9186CF),  # fiolet
-    (-18, 0x939ED2),
+    (-20, 0xA050D0),  # fiolet (mocniejszy niż w Windy)
+    (-17, 0x9A80D4),  # lawendowy
     (-15, 0x96CCD8),  # jasny błękit (szron)
     (-10, 0x80CBC5),
     (-5, 0x67B4BB),
@@ -46,27 +46,21 @@ DARK_STRENGTH = 1.5
 
 EXT_MIN, EXT_COUNT = -20, 61
 INT_MIN, INT_COUNT = 10, 21
-INT_TO_EXT = 3      # 1 °C w domu = 3 °C na skali zewnętrznej
+INT_EXT_FROM, INT_EXT_TO = 1, 40  # skala domowa = kolory zewnętrzne od +1 do +40 °C, ściśnięte
 
 
 def rgb(c):
     return (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF
 
 
-def windy(t: float, smooth: bool = False):
-    """Kolor Windy (na ekranie) dla temperatury t, z ostrym przeskokiem po JUMP_AFTER.
-
-    smooth=True: bez przeskoku – punkty między -5 a +5 °C są pomijane i kolor
-    przechodzi płynnie z błękitu (-5 °C) w zieleń (+5 °C). Używane dla skali domowej.
-    """
+def windy(t: float):
+    """Kolor Windy (na ekranie) dla temperatury t, z ostrym przeskokiem po JUMP_AFTER."""
     stops = WINDY_STOPS
-    if smooth:
-        stops = [st for st in stops if not (JUMP_AFTER - 5 < st[0] < JUMP_AFTER + 5)]
     if t <= stops[0][0]:
         return rgb(stops[0][1])
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
         if t0 <= t <= t1:
-            if t0 == JUMP_AFTER and not smooth:  # odcinek przeskoku: brak przejścia
+            if t0 == JUMP_AFTER:  # odcinek przeskoku: brak przejścia
                 return rgb(c1) if t > t0 else rgb(c0)
             f = (t - t0) / (t1 - t0)
             return tuple(round(a + (b - a) * f) for a, b in zip(rgb(c0), rgb(c1)))
@@ -79,7 +73,7 @@ def to_led(t: float, color) -> int:
     peak = max(lin) or 1
     scale = 255 / peak
     if t >= DARK_FROM:
-        ref = max(windy(DARK_FROM, smooth=True))
+        ref = max(windy(DARK_FROM))
         scale *= min(1.0, max(color) / ref) ** DARK_STRENGTH
     r, g, b = (min(255, round(c * scale)) for c in lin)
     return (r << 16) | (g << 8) | b
@@ -90,8 +84,8 @@ def build():
     inner = []
     for i in range(INT_COUNT):
         t_in = INT_MIN + i
-        t_ext = EXT_MIN + (t_in - INT_MIN) * INT_TO_EXT
-        inner.append((t_in, t_ext, to_led(t_ext, windy(t_ext, smooth=True))))  # skala domowa: płynnie, bez przeskoku
+        t_ext = INT_EXT_FROM + i * (INT_EXT_TO - INT_EXT_FROM) / (INT_COUNT - 1)
+        inner.append((t_in, t_ext, to_led(t_ext, windy(t_ext))))
     return ext, inner
 
 
@@ -102,14 +96,14 @@ def render(ext, inner) -> str:
         "Każda lista ma jeden kolor na jedną diodę. Dioda o indeksie i zapala się,",
         "gdy temperatura jest równa lub wyższa niż temperatura podana w komentarzu.",
         "Kolory w stylu skali temperatury Windy, z wyraźnym przeskokiem między 0 a +1 °C.",
-        "Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny), płynna, bez przeskoku.",
+        "Skala domowa to kolory zewnętrzne od +1 do +40 °C, ściśnięte (w nawiasie odpowiednik zewnętrzny).",
         '"""',
         "",
         f"COLORS_EXT = [  # temperatura zewnętrzna, od {EXT_MIN} °C ({EXT_COUNT} diod)",
     ]
     lines += [f"    0x{c:06X},  # {t:+d} °C" for t, c in ext]
     lines += ["]", "", f"COLORS_INT = [  # temperatura w domu, od {INT_MIN} °C ({INT_COUNT} diod)"]
-    lines += [f"    0x{c:06X},  # {t} °C  ({te:+d} °C)" for t, te, c in inner]
+    lines += [f"    0x{c:06X},  # {t} °C  ({te:+.1f} °C)" for t, te, c in inner]
     lines += ["]", ""]
     return "\n".join(lines)
 
