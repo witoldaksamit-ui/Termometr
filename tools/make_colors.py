@@ -9,7 +9,7 @@ Założenia:
 - Między 0 °C a +1 °C jest wyraźny przeskok: 0 °C = niebieski, +1 °C = zielony.
 - Skala domowa (10–30 °C) to ta sama skala co zewnętrzna (-20…+40 °C), tylko
   "ściśnięta" 3 razy: 1 °C w domu = 3 °C na zewnątrz (10→-20, 20→+10, 30→+40),
-  więc przeskok niebieski→zielony wypada między 16 a 17 °C.
+  i jest płynna – bez przeskoku (błękit przechodzi w zieleń w okolicach 16–18 °C).
 - Ekran wyświetla kolory z korekcją gamma, a diody WS2812 świecą liniowo.
   Dlatego kolory są przeliczane (GAMMA) i rozjaśniane do pełnej jasności,
   inaczej na diodach wychodzą blade, prawie białe. Gorący koniec skali
@@ -53,14 +53,20 @@ def rgb(c):
     return (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF
 
 
-def windy(t: float):
-    """Kolor Windy (na ekranie) dla temperatury t, z ostrym przeskokiem po JUMP_AFTER."""
+def windy(t: float, smooth: bool = False):
+    """Kolor Windy (na ekranie) dla temperatury t, z ostrym przeskokiem po JUMP_AFTER.
+
+    smooth=True: bez przeskoku – punkty między -5 a +5 °C są pomijane i kolor
+    przechodzi płynnie z błękitu (-5 °C) w zieleń (+5 °C). Używane dla skali domowej.
+    """
     stops = WINDY_STOPS
+    if smooth:
+        stops = [st for st in stops if not (JUMP_AFTER - 5 < st[0] < JUMP_AFTER + 5)]
     if t <= stops[0][0]:
         return rgb(stops[0][1])
     for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
         if t0 <= t <= t1:
-            if t0 == JUMP_AFTER:  # odcinek przeskoku: brak przejścia
+            if t0 == JUMP_AFTER and not smooth:  # odcinek przeskoku: brak przejścia
                 return rgb(c1) if t > t0 else rgb(c0)
             f = (t - t0) / (t1 - t0)
             return tuple(round(a + (b - a) * f) for a, b in zip(rgb(c0), rgb(c1)))
@@ -73,7 +79,7 @@ def to_led(t: float, color) -> int:
     peak = max(lin) or 1
     scale = 255 / peak
     if t >= DARK_FROM:
-        ref = max(windy(DARK_FROM))
+        ref = max(windy(DARK_FROM, smooth=True))
         scale *= min(1.0, max(color) / ref) ** DARK_STRENGTH
     r, g, b = (min(255, round(c * scale)) for c in lin)
     return (r << 16) | (g << 8) | b
@@ -85,9 +91,7 @@ def build():
     for i in range(INT_COUNT):
         t_in = INT_MIN + i
         t_ext = EXT_MIN + (t_in - INT_MIN) * INT_TO_EXT
-        # ostatnia dioda przed przeskokiem dostaje kolor 0 °C (głęboki niebieski), żeby przeskok był tak samo wyraźny
-        t_col = JUMP_AFTER if JUMP_AFTER - INT_TO_EXT < t_ext <= JUMP_AFTER else t_ext
-        inner.append((t_in, t_ext, to_led(t_col, windy(t_col))))
+        inner.append((t_in, t_ext, to_led(t_ext, windy(t_ext, smooth=True))))  # skala domowa: płynnie, bez przeskoku
     return ext, inner
 
 
@@ -98,7 +102,7 @@ def render(ext, inner) -> str:
         "Każda lista ma jeden kolor na jedną diodę. Dioda o indeksie i zapala się,",
         "gdy temperatura jest równa lub wyższa niż temperatura podana w komentarzu.",
         "Kolory w stylu skali temperatury Windy, z wyraźnym przeskokiem między 0 a +1 °C.",
-        "Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny).",
+        "Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny), płynna, bez przeskoku.",
         '"""',
         "",
         f"COLORS_EXT = [  # temperatura zewnętrzna, od {EXT_MIN} °C ({EXT_COUNT} diod)",

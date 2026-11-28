@@ -3,7 +3,7 @@
 Każda lista ma jeden kolor na jedną diodę. Dioda o indeksie i zapala się,
 gdy temperatura jest równa lub wyższa niż temperatura podana w komentarzu.
 Kolory w stylu skali temperatury Windy, z wyraźnym przeskokiem między 0 a +1 °C.
-Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny).
+Skala domowa to ta sama skala ściśnięta 3 razy (w nawiasie odpowiednik zewnętrzny), płynna, bez przeskoku.
 """
 
 COLORS_EXT = [  # temperatura zewnętrzna, od -20 °C (61 diod)
@@ -77,9 +77,9 @@ COLORS_INT = [  # temperatura w domu, od 10 °C (21 diod)
     0x63FFFA,  # 13 °C  (-11 °C)
     0x55FFFC,  # 14 °C  (-8 °C)
     0x45EAFF,  # 15 °C  (-5 °C)
-    0x0717FF,  # 16 °C  (-2 °C)
-    0x2AFF2A,  # 17 °C  (+1 °C)
-    0x4FFF34,  # 18 °C  (+4 °C)
+    0x4AFFC4,  # 16 °C  (-2 °C)
+    0x4CFF79,  # 17 °C  (+1 °C)
+    0x4CFF39,  # 18 °C  (+4 °C)
     0x6EFF16,  # 19 °C  (+7 °C)
     0xB1FF07,  # 20 °C  (+10 °C)
     0xFBFF03,  # 21 °C  (+13 °C)
