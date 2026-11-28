@@ -27,8 +27,8 @@ WINDY_STOPS = [
     (-10, 0x80CBC5),
     (-5, 0x67B4BB),
     (-2, 0x629FC1),
-    (0, 0x5D8CBD),    # niebieski – ostatni kolor "mrozu"
-    (0.5, 0x558D70),  # ...przeskok: od +1 °C zieleń (punkt tuż za zerem)
+    (0, 0x2A46D2),    # głęboki niebieski – ostatni kolor "mrozu" (ciemniejszy niż w Windy, dla kontrastu)
+    (0.5, 0x3CA03C),  # ...przeskok: od +1 °C soczysta zieleń (punkt tuż za zerem)
     (2, 0x538D55),
     (5, 0x518C3C),
     (10, 0x7A901C),   # oliwkowy
@@ -85,7 +85,9 @@ def build():
     for i in range(INT_COUNT):
         t_in = INT_MIN + i
         t_ext = EXT_MIN + (t_in - INT_MIN) * INT_TO_EXT
-        inner.append((t_in, t_ext, to_led(t_ext, windy(t_ext))))
+        # ostatnia dioda przed przeskokiem dostaje kolor 0 °C (głęboki niebieski), żeby przeskok był tak samo wyraźny
+        t_col = JUMP_AFTER if JUMP_AFTER - INT_TO_EXT < t_ext <= JUMP_AFTER else t_ext
+        inner.append((t_in, t_ext, to_led(t_col, windy(t_col))))
     return ext, inner
 
 

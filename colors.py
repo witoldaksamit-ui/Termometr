@@ -26,9 +26,9 @@ COLORS_EXT = [  # temperatura zewnętrzna, od -20 °C (61 diod)
     0x40D2FF,  # -4 °C
     0x3DBBFF,  # -3 °C
     0x39A6FF,  # -2 °C
-    0x3896FF,  # -1 °C
-    0x3684FF,  # +0 °C
-    0x52FF80,  # +1 °C
+    0x1948FF,  # -1 °C
+    0x0717FF,  # +0 °C
+    0x2AFF2A,  # +1 °C
     0x4FFF54,  # +2 °C
     0x4DFF43,  # +3 °C
     0x4FFF34,  # +4 °C
@@ -77,8 +77,8 @@ COLORS_INT = [  # temperatura w domu, od 10 °C (21 diod)
     0x63FFFA,  # 13 °C  (-11 °C)
     0x55FFFC,  # 14 °C  (-8 °C)
     0x45EAFF,  # 15 °C  (-5 °C)
-    0x39A6FF,  # 16 °C  (-2 °C)
-    0x52FF80,  # 17 °C  (+1 °C)
+    0x0717FF,  # 16 °C  (-2 °C)
+    0x2AFF2A,  # 17 °C  (+1 °C)
     0x4FFF34,  # 18 °C  (+4 °C)
     0x6EFF16,  # 19 °C  (+7 °C)
     0xB1FF07,  # 20 °C  (+10 °C)
