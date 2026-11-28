@@ -17,6 +17,7 @@ Czujniki Tuya (pralnia, sypialnia, dwor) są odczytywane przez chmurę Tuya.
 | `tuya_sensors.py` | odczyt czujników Tuya (pralnia, sypialnia, dwor) z chmury Tuya |
 | `publisher.py` | wysyłka `temperatures.txt`, `monkey.txt` i `temperatures_<nazwa>.txt` na GitHub |
 | `tools/led_test.py` | test sprzętu LED |
+| `tools/kolory_test.py` | wszystkie diody naraz w kolorach skal (sprawdzanie kolorów) |
 
 ## Instalacja
 
@@ -75,6 +76,7 @@ sudo python3 tools/led_test.py             # animacja koloru
 sudo python3 tools/led_test.py --palette   # pełne palety skal
 sudo python3 tools/led_test.py --transitions   # podgląd efektów gaszenia
 sudo python3 tools/led_test.py --intros        # podgląd efektów rysowania temperatur
+sudo python3 tools/kolory_test.py              # wszystkie diody naraz (opcja --jasnosc 0-255)
 ```
 
 Przed testem zatrzymaj główny program (`sudo pkill -f main.py`), bo dwa programy nie mogą naraz sterować paskiem.
