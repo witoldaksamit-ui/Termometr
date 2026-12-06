@@ -102,6 +102,13 @@ DEHUMIDIFIER_FILE = "osuszacz.txt"
 # Sterownik pieca ENGO E901 Wi-Fi (odczyt co TUYA_INTERVAL_S); None wyłącza
 THERMOSTAT_ID = "bf0794cb06d981061dzhno"
 THERMOSTAT_FILE = "piec.txt"   # linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<tryb>,<bateria>,<łączność 1/0>,<błędy>,<włączony 1/0>   # linia: <czas>,<włączony 1/0>,<tryb>,<cel %>,<wentylator>,<wilgotność %>,<błędy>
+# Pralka Candy RapidÓ (simply-Fi) – lokalne API modułu Wi-Fi; WASHER_IP = None wyłącza
+# (ustaw w routerze stały adres IP pralki). Klucz XOR wyliczony z odpowiedzi pralki.
+WASHER_IP = "192.168.68.61"
+WASHER_KEY = "ifjnkliehcdaddgm"
+WASHER_FILE = "pralka.txt"   # linia: <czas>,<odpowiada 1/0>,<stan>,<faza>,<program>,<temp.>,<obroty>,<min do końca>,<błąd>,<zdalne 1/0>
+WASHER_INTERVAL_S = 60       # co ile sekund pytamy pralkę
+WASHER_RUNNING_PUBLISH_S = 300   # w trakcie prania zapis co tyle sekund (oraz zawsze przy zmianie stanu)
 TUYA_INTERVAL_S = 300                    # najczęściej co tyle sekund pytamy chmurę Tuya
 TUYA_FILE_PATTERN = "temperatures_{name}.txt"   # linia: <czas ISO, Warszawa>,<temperatura>,<wilgotność>
 TUYA_HISTORY_HOURS = 24                  # starsze linie są obcinane

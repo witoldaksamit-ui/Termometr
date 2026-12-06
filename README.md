@@ -15,6 +15,7 @@ Czujniki Tuya (pralnia, sypialnia, dwor) są odczytywane przez chmurę Tuya.
 | `display.py` | rysowanie skal temperatury i animacje na LED |
 | `colors.py` | palety kolorów obu skal |
 | `tuya_sensors.py` | odczyt czujników Tuya (pralnia, sypialnia, dwor) z chmury Tuya |
+| `washer.py` | odczyt pralki Candy (simply-Fi) przez lokalne API, zapis `pralka.txt` |
 | `publisher.py` | wysyłka `temperatures.txt`, `monkey.txt` i `temperatures_<nazwa>.txt` na GitHub |
 | `tools/led_test.py` | test sprzętu LED |
 | `tools/make_colors.py` | generuje `colors.py` (skala w stylu Windy) |

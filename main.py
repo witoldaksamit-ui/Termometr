@@ -14,6 +14,7 @@ from typing import Dict, Optional, Tuple
 import config
 import sensors
 import tuya_sensors
+import washer
 from display import LedDisplay
 from publisher import GithubPublisher
 from tuya_sensors import TuyaReader
@@ -22,9 +23,12 @@ log = logging.getLogger("termometr")
 
 
 class Thermometer:
-    def __init__(self, publisher: Optional[GithubPublisher], tuya: Optional[TuyaReader] = None) -> None:
+    def __init__(self, publisher: Optional[GithubPublisher], tuya: Optional[TuyaReader] = None,
+                 washer_reader: Optional[washer.WasherReader] = None) -> None:
         self.publisher = publisher
         self.tuya = tuya
+        self.washer = washer_reader
+        self.washer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.display: Optional[LedDisplay] = None
         # ostatnie znane odczyty (None do czasu pierwszego odczytu)
         self.indoor: Optional[float] = None
@@ -41,6 +45,7 @@ class Thermometer:
         new_tuya = self.poll_tuya()
         new_dehumidifier = self.take_dehumidifier()
         new_thermostat = self.take_from_tuya("take_thermostat")
+        new_washer = self.poll_washer()
         self.update_outdoor()
 
         self.display.transition()
@@ -58,6 +63,8 @@ class Thermometer:
                 self.publisher.publish_dehumidifier(new_dehumidifier)
             if new_thermostat is not None:
                 self.publisher.publish_thermostat(new_thermostat)
+            if new_washer is not None:
+                self.publisher.publish_washer(new_washer)
 
         self.loops += 1
         if self.loops >= config.PUBLISH_EVERY_N_LOOPS:
@@ -102,6 +109,21 @@ class Thermometer:
         for name, r in readings.items():
             self.tuya_latest[name] = (r.temperature, r.humidity, now)
         return readings
+
+    def poll_washer(self) -> Optional[washer.WasherState]:
+        """Stan pralki do zapisania (tylko przy zmianie albo co kilka minut w trakcie prania), inaczej None.
+        Żaden błąd pralki nie może przerwać pętli."""
+        if self.washer is None:
+            return None
+        try:
+            st = self.washer.read_if_due()
+        except Exception:
+            log.exception("Nieoczekiwany błąd odczytu pralki")
+            return None
+        if st is None or not self.washer_tracker.should_publish(st):
+            return None
+        log.info("Pralka: %s", st)
+        return st
 
     def take_dehumidifier(self):
         """Nowy odczyt osuszacza z ostatniego odczytu Tuya (albo None)."""
@@ -160,7 +182,8 @@ def main() -> None:
                 log.warning("Nie udało się przenieść historii %s -> %s: %s", old, new, exc)
 
     tuya = tuya_sensors.create_reader()
-    thermometer = Thermometer(publisher, tuya)
+    washer_reader = washer.create_reader(config.WASHER_IP, config.WASHER_KEY, config.WASHER_INTERVAL_S)
+    thermometer = Thermometer(publisher, tuya, washer_reader)
     try:
         while True:
             try:
