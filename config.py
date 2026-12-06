@@ -101,6 +101,10 @@ DEHUMIDIFIER_ID = "1401128048e729763e64"
 DEHUMIDIFIER_FILE = "osuszacz.txt"
 # Sterownik pieca ENGO E901 Wi-Fi (odczyt co TUYA_INTERVAL_S); None wyłącza
 THERMOSTAT_ID = "bf0794cb06d981061dzhno"
+# Głowice termostatyczne Tuya (Zigbee, przez bramkę): nazwa pomieszczenia -> ID urządzenia.
+# Plik glowica_<nazwa>.txt, linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<otwarcie %>,<słaba bateria 1/0>,<włączona 1/0>,<harmonogram 1/0>
+TRVS = {"sypialnia": "bf8c31ce80232c3a79ns7j"}
+TRV_FILE = "glowica_{}.txt"
 THERMOSTAT_FILE = "piec.txt"   # linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<tryb>,<bateria>,<łączność 1/0>,<błędy>,<włączony 1/0>   # linia: <czas>,<włączony 1/0>,<tryb>,<cel %>,<wentylator>,<wilgotność %>,<błędy>
 # Pralka Candy RapidÓ (simply-Fi) – lokalne API modułu Wi-Fi; WASHER_IP = None wyłącza
 # (ustaw w routerze stały adres IP pralki). Klucz XOR wyliczony z odpowiedzi pralki.

@@ -90,6 +90,35 @@ def thermostat_from_properties(properties: list) -> Optional[Thermostat]:
         return None
 
 
+class Trv(NamedTuple):
+    """Stan głowicy termostatycznej Tuya Zigbee (np. RTX, kategoria wk)."""
+    temperature: float   # current_temp, °C (w chmurze w dziesiątych częściach)
+    target: float        # set_temp, °C
+    heating: bool        # work_state == heating: głowica chce grzać (zawór otwarty)
+    opening: Optional[int]  # motor_opening, % otwarcia zaworu (nie każdy model aktualizuje)
+    battery_low: bool    # battery_power: bitmapa, wartość != 0 = słaba bateria
+    on: bool             # switch
+    schedule: bool       # prog_switch: praca według harmonogramu
+
+
+def trv_from_properties(properties: list) -> Optional[Trv]:
+    """Stan głowicy z listy właściwości (shadow properties); None, gdy brakuje danych."""
+    v = {p.get("code"): p.get("value") for p in properties}
+    try:
+        opening = v.get("motor_opening")
+        return Trv(
+            temperature=int(v["current_temp"]) / 10,
+            target=int(v["set_temp"]) / 10,
+            heating=str(v.get("work_state") or "") in ("heating", "opened", "open"),
+            opening=int(opening) if opening is not None else None,
+            battery_low=bool(int(v.get("battery_power") or 0)),
+            on=bool(v.get("switch", True)),
+            schedule=bool(v.get("prog_switch", False)),
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def is_valid(temperature: float, humidity: float) -> bool:
     """Odczyt jest wiarygodny, gdy wilgotność mieści się w (0, 100] %.
     Temperatura 0 °C jest prawidłowa (zima), dlatego o odrzuceniu decyduje tylko wilgotność."""
@@ -98,13 +127,16 @@ def is_valid(temperature: float, humidity: float) -> bool:
 
 class TuyaReader:
     def __init__(self, config_file, devices: Dict[str, str], interval_s: float,
-                 dehumidifier_id: Optional[str] = None, thermostat_id: Optional[str] = None) -> None:
+                 dehumidifier_id: Optional[str] = None, thermostat_id: Optional[str] = None,
+                 trvs: Optional[Dict[str, str]] = None) -> None:
         self._config_file = config_file
         self._devices = devices
         self._dehumidifier_id = dehumidifier_id
         self._new_dehumidifier: Optional[Dehumidifier] = None  # nowy odczyt osuszacza, do odebrania
         self._thermostat_id = thermostat_id
         self._new_thermostat: Optional[Thermostat] = None      # nowy odczyt sterownika pieca, do odebrania
+        self._trvs = trvs or {}
+        self._new_trvs: Dict[str, Trv] = {}                     # nowe odczyty głowic, do odebrania
         self._interval_s = interval_s
         self._cloud = None
         self._last_read = 0.0  # time.monotonic() ostatniej próby odczytu
@@ -160,6 +192,10 @@ class TuyaReader:
         if self._thermostat_id:
             self._new_thermostat = self._read_shadow(cloud, "sterownik pieca", self._thermostat_id,
                                                      thermostat_from_properties)
+        for name, device_id in self._trvs.items():
+            trv = self._read_shadow(cloud, f"głowica {name}", device_id, trv_from_properties)
+            if trv is not None:
+                self._new_trvs[name] = trv
         return readings
 
     def _read_shadow(self, cloud, label: str, device_id: str, parse):
@@ -185,6 +221,11 @@ class TuyaReader:
         state, self._new_thermostat = self._new_thermostat, None
         return state
 
+    def take_trvs(self) -> Dict[str, Trv]:
+        """Zwraca nowe odczyty głowic (raz); pusty słownik, gdy od ostatniego wywołania ich nie było."""
+        states, self._new_trvs = self._new_trvs, {}
+        return states
+
     def take_dehumidifier(self) -> Optional[Dehumidifier]:
         """Zwraca nowy odczyt osuszacza (raz) albo None, gdy od ostatniego wywołania go nie było."""
         state, self._new_dehumidifier = self._new_dehumidifier, None
@@ -206,4 +247,4 @@ def create_reader() -> Optional[TuyaReader]:
         log.warning("Brak pliku %s: odczyt czujników Tuya jest wyłączony", config.TUYA_CONFIG_FILE)
         return None
     return TuyaReader(config.TUYA_CONFIG_FILE, config.TUYA_DEVICES, config.TUYA_INTERVAL_S,
-                      config.DEHUMIDIFIER_ID, config.THERMOSTAT_ID)
+                      config.DEHUMIDIFIER_ID, config.THERMOSTAT_ID, config.TRVS)

@@ -50,6 +50,7 @@ class Thermometer:
         new_tuya = self.poll_tuya()
         new_dehumidifier = self.take_dehumidifier()
         new_thermostat = self.take_from_tuya("take_thermostat")
+        new_trvs = self.take_from_tuya("take_trvs") or {}
         new_washer = self.poll_washer()
         new_dryer = self.poll_dryer()
         self.update_outdoor()
@@ -69,6 +70,8 @@ class Thermometer:
                 self.publisher.publish_dehumidifier(new_dehumidifier)
             if new_thermostat is not None:
                 self.publisher.publish_thermostat(new_thermostat)
+            for name, trv in new_trvs.items():
+                self.publisher.publish_trv(name, trv)
             if new_washer is not None:
                 self.publisher.publish_washer(new_washer)
             if new_dryer is not None:
