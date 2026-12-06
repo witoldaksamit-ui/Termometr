@@ -58,6 +58,15 @@ class GithubPublisher:
             branch=self._branch,
         )
 
+    def read_file(self, path: str) -> Optional[str]:
+        """Treść pliku z repozytorium (przez API, bez opóźnień CDN) albo None, gdy pliku nie ma."""
+        try:
+            return self._get_repo().get_contents(path, ref=self._branch).decoded_content.decode("utf-8")
+        except GithubException as exc:
+            if exc.status == 404:
+                return None
+            raise
+
     def publish_readings(self, indoor: float, outdoor: float, local_time: str) -> bool:
         """Dopisuje pomiar do historii i odświeża plik dla zegarka.
 

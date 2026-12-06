@@ -17,6 +17,7 @@ import sensors
 import tuya_sensors
 import washer
 import dryer
+import trv_control
 from display import LedDisplay
 from publisher import GithubPublisher
 from tuya_sensors import TuyaReader
@@ -27,12 +28,14 @@ log = logging.getLogger("termometr")
 class Thermometer:
     def __init__(self, publisher: Optional[GithubPublisher], tuya: Optional[TuyaReader] = None,
                  washer_reader: Optional[washer.WasherReader] = None,
-                 dryer_reader: Optional[dryer.DryerReader] = None) -> None:
+                 dryer_reader: Optional[dryer.DryerReader] = None,
+                 trv_ctrl: Optional[trv_control.TrvController] = None) -> None:
         self.publisher = publisher
         self.tuya = tuya
         self.washer = washer_reader
         self.washer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.dryer = dryer_reader
+        self.trv_ctrl = trv_ctrl
         self.dryer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.display: Optional[LedDisplay] = None
         # ostatnie znane odczyty (None do czasu pierwszego odczytu)
@@ -47,6 +50,8 @@ class Thermometer:
     def cycle(self) -> None:
         """Jeden obieg: odczyt, rysowanie na LED, ewentualna wysyłka na GitHub."""
         self.update_indoor()
+        if self.trv_ctrl is not None:
+            self.trv_ctrl.poll_if_due()   # polecenia z aplikacji (przed odczytem Tuya, żeby szybko potwierdzić)
         new_tuya = self.poll_tuya()
         new_dehumidifier = self.take_dehumidifier()
         new_thermostat = self.take_from_tuya("take_thermostat")
@@ -210,7 +215,12 @@ def main() -> None:
     washer_reader = washer.create_reader(config.WASHER_IP, config.WASHER_KEY, config.WASHER_INTERVAL_S)
     dryer_reader = (dryer.DryerReader(Path(__file__).resolve().parent / config.DRYER_STATE_FILE, config.WASHER_INTERVAL_S)
                     if config.DRYER_STATE_FILE else None)
-    thermometer = Thermometer(publisher, tuya, washer_reader, dryer_reader)
+    trv_ctrl = None
+    if publisher is not None and tuya is not None and config.TRVS:
+        trv_ctrl = trv_control.TrvController(publisher, tuya, config.TRVS, config.TRV_COMMAND_FILE,
+                                             Path(__file__).resolve().parent / config.TRV_CONTROL_STATE,
+                                             config.TRV_CONTROL_INTERVAL_S)
+    thermometer = Thermometer(publisher, tuya, washer_reader, dryer_reader, trv_ctrl)
     try:
         while True:
             try:

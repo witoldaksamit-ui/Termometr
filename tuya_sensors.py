@@ -137,6 +137,7 @@ class TuyaReader:
         self._new_thermostat: Optional[Thermostat] = None      # nowy odczyt sterownika pieca, do odebrania
         self._trvs = trvs or {}
         self._new_trvs: Dict[str, Trv] = {}                     # nowe odczyty głowic, do odebrania
+        self._trv_refresh_at: list = []   # time.monotonic() dodatkowych odczytów głowic (po poleceniu z aplikacji)
         self._interval_s = interval_s
         self._cloud = None
         self._last_read = 0.0  # time.monotonic() ostatniej próby odczytu
@@ -192,11 +193,35 @@ class TuyaReader:
         if self._thermostat_id:
             self._new_thermostat = self._read_shadow(cloud, "sterownik pieca", self._thermostat_id,
                                                      thermostat_from_properties)
+        self._read_trvs(cloud)
+        return readings
+
+    def _read_trvs(self, cloud) -> None:
         for name, device_id in self._trvs.items():
             trv = self._read_shadow(cloud, f"głowica {name}", device_id, trv_from_properties)
             if trv is not None:
                 self._new_trvs[name] = trv
-        return readings
+
+    def issue(self, device_id: str, properties: dict) -> bool:
+        """Wysyła do urządzenia nowe wartości DP (np. {"set_temp": 210}). True, gdy chmura przyjęła polecenie."""
+        try:
+            cloud = self._get_cloud()
+            res = cloud.cloudrequest(f"/v2.0/cloud/thing/{device_id}/shadow/properties/issue", action="POST",
+                                     post={"properties": json.dumps(properties)})
+        except Exception as exc:
+            log.warning("Tuya: nie udało się wysłać %s do %s: %s", properties, device_id, exc)
+            self._cloud = None
+            return False
+        if not res.get("success"):
+            log.warning("Tuya: polecenie %s dla %s odrzucone: %s", properties, device_id, res)
+            return False
+        log.info("Tuya: wysłano %s do %s", properties, device_id)
+        return True
+
+    def refresh_trvs_after(self, *delays_s: float) -> None:
+        """Zaplanuj dodatkowe odczyty głowic (np. 20 s i 90 s po poleceniu), żeby szybko potwierdzić zmianę."""
+        now = time.monotonic()
+        self._trv_refresh_at = sorted(self._trv_refresh_at + [now + d for d in delays_s])
 
     def _read_shadow(self, cloud, label: str, device_id: str, parse):
         """Surowe dane urządzenia (DP): standardowy zestaw w chmurze bywa okrojony (osuszacz)
@@ -234,7 +259,15 @@ class TuyaReader:
     def read_if_due(self) -> Dict[str, Reading]:
         """Odczytuje czujniki, jeśli od ostatniej próby minęło co najmniej interval_s.
         W przeciwnym razie zwraca pusty słownik (bez zapytań do chmury)."""
-        if self._last_read and time.monotonic() - self._last_read < self._interval_s:
+        now = time.monotonic()
+        if self._trv_refresh_at and now >= self._trv_refresh_at[0] and self._trvs:
+            self._trv_refresh_at = [t for t in self._trv_refresh_at if t > now]
+            try:
+                self._read_trvs(self._get_cloud())
+            except Exception as exc:
+                log.warning("Tuya: dodatkowy odczyt głowic nieudany: %s", exc)
+                self._cloud = None
+        if self._last_read and now - self._last_read < self._interval_s:
             return {}
         return self.read_all()
 

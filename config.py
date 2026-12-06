@@ -105,6 +105,10 @@ THERMOSTAT_ID = "bf0794cb06d981061dzhno"
 # Plik glowica_<nazwa>.txt, linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<otwarcie %>,<słaba bateria 1/0>,<włączona 1/0>,<harmonogram 1/0>
 TRVS = {"sypialnia": "bf8c31ce80232c3a79ns7j"}
 TRV_FILE = "glowica_{}.txt"
+# Sterowanie głowicami z aplikacji: plik polecenia w repozytorium z danymi (patrz trv_control.py)
+TRV_COMMAND_FILE = "sterowanie/glowica_{}.json"
+TRV_CONTROL_STATE = "sterowanie_stan.json"   # lokalnie: numery wykonanych poleceń
+TRV_CONTROL_INTERVAL_S = 30
 THERMOSTAT_FILE = "piec.txt"   # linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<tryb>,<bateria>,<łączność 1/0>,<błędy>,<włączony 1/0>   # linia: <czas>,<włączony 1/0>,<tryb>,<cel %>,<wentylator>,<wilgotność %>,<błędy>
 # Pralka Candy RapidÓ (simply-Fi) – lokalne API modułu Wi-Fi; WASHER_IP = None wyłącza
 # (ustaw w routerze stały adres IP pralki). Klucz XOR wyliczony z odpowiedzi pralki.

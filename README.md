@@ -16,6 +16,7 @@ Czujniki Tuya (pralnia, sypialnia, dwor) są odczytywane przez chmurę Tuya.
 | `colors.py` | palety kolorów obu skal |
 | `tuya_sensors.py` | odczyt czujników Tuya (pralnia, sypialnia, dwor) z chmury Tuya |
 | `dryer.py`, `suszarka_hon.py`, `suszarka.service` | suszarka z chmury hOn (osobna usługa) → `suszarka.txt` |
+| `trv_control.py` | sterowanie głowicami z aplikacji (polecenia w `sterowanie/glowica_<pokój>.json`) |
 | `washer.py` | odczyt pralki Candy (simply-Fi) przez lokalne API, zapis `pralka.txt` |
 | `publisher.py` | wysyłka `temperatures.txt`, `monkey.txt` i `temperatures_<nazwa>.txt` na GitHub |
 | `tools/led_test.py` | test sprzętu LED |
