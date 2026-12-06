@@ -7,7 +7,7 @@ zegarek Garmin), więc nie zmieniaj go bez sprawdzenia, kto je czyta:
   monkey.txt               - trzy linie:             <salon> / <zewnątrz> / <HH:MM:SS>
   temperatures_<nazwa>.txt - jedna linia na pomiar:  <czas ISO, Warszawa>,<temperatura>,<wilgotność>[,<bateria>]
                              (salon z Aqara oraz czujniki Tuya, tylko ostatnie TUYA_HISTORY_HOURS godzin)
-  osuszacz.txt, piec.txt, pralka.txt - stany urządzeń (kolumny opisane w config.py), ostatnie 24 h
+  osuszacz.txt, piec.txt, pralka.txt, suszarka.txt - stany urządzeń (kolumny opisane w config.py), ostatnie 24 h
 """
 
 import logging
@@ -157,6 +157,17 @@ class GithubPublisher:
         else:
             entry = f"{now.isoformat()},0,,,,,,,,"
         return self._append_recent(config.WASHER_FILE, entry, now)
+
+    def publish_dryer(self, st) -> bool:
+        """Dopisuje stan suszarki do suszarka.txt (ostatnie TUYA_HISTORY_HOURS godzin).
+        Kolumny: czas, łączność (1/0), stan, faza, program, poziom suszenia, min do końca, błąd, zdalne (1/0)."""
+        now = datetime.now(ZoneInfo(config.TIMEZONE)).replace(microsecond=0)
+        if st.online:
+            entry = (f"{now.isoformat()},1,{st.state},{st.phase},{st.program},{st.level},"
+                     f"{st.remaining},{st.error},{int(st.remote)}")
+        else:
+            entry = f"{now.isoformat()},0,,,,,,,"
+        return self._append_recent(config.DRYER_FILE, entry, now)
 
     def _append_recent(self, path: str, entry: str, now: datetime) -> bool:
         """Dopisuje linię do pliku, zostawiając tylko ostatnie TUYA_HISTORY_HOURS godzin."""

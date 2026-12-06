@@ -9,12 +9,14 @@ import signal
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 import config
 import sensors
 import tuya_sensors
 import washer
+import dryer
 from display import LedDisplay
 from publisher import GithubPublisher
 from tuya_sensors import TuyaReader
@@ -24,11 +26,14 @@ log = logging.getLogger("termometr")
 
 class Thermometer:
     def __init__(self, publisher: Optional[GithubPublisher], tuya: Optional[TuyaReader] = None,
-                 washer_reader: Optional[washer.WasherReader] = None) -> None:
+                 washer_reader: Optional[washer.WasherReader] = None,
+                 dryer_reader: Optional[dryer.DryerReader] = None) -> None:
         self.publisher = publisher
         self.tuya = tuya
         self.washer = washer_reader
         self.washer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
+        self.dryer = dryer_reader
+        self.dryer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.display: Optional[LedDisplay] = None
         # ostatnie znane odczyty (None do czasu pierwszego odczytu)
         self.indoor: Optional[float] = None
@@ -46,6 +51,7 @@ class Thermometer:
         new_dehumidifier = self.take_dehumidifier()
         new_thermostat = self.take_from_tuya("take_thermostat")
         new_washer = self.poll_washer()
+        new_dryer = self.poll_dryer()
         self.update_outdoor()
 
         self.display.transition()
@@ -65,6 +71,8 @@ class Thermometer:
                 self.publisher.publish_thermostat(new_thermostat)
             if new_washer is not None:
                 self.publisher.publish_washer(new_washer)
+            if new_dryer is not None:
+                self.publisher.publish_dryer(new_dryer)
 
         self.loops += 1
         if self.loops >= config.PUBLISH_EVERY_N_LOOPS:
@@ -125,6 +133,20 @@ class Thermometer:
         log.info("Pralka: %s", st)
         return st
 
+    def poll_dryer(self) -> Optional[dryer.DryerState]:
+        """Stan suszarki do zapisania (z pliku usługi suszarka_hon.py), inaczej None."""
+        if self.dryer is None:
+            return None
+        try:
+            st = self.dryer.read_if_due()
+        except Exception:
+            log.exception("Nieoczekiwany błąd odczytu suszarki")
+            return None
+        if st is None or not self.dryer_tracker.should_publish(st):
+            return None
+        log.info("Suszarka: %s", st)
+        return st
+
     def take_dehumidifier(self):
         """Nowy odczyt osuszacza z ostatniego odczytu Tuya (albo None)."""
         return self.take_from_tuya("take_dehumidifier")
@@ -183,7 +205,9 @@ def main() -> None:
 
     tuya = tuya_sensors.create_reader()
     washer_reader = washer.create_reader(config.WASHER_IP, config.WASHER_KEY, config.WASHER_INTERVAL_S)
-    thermometer = Thermometer(publisher, tuya, washer_reader)
+    dryer_reader = (dryer.DryerReader(Path(__file__).resolve().parent / config.DRYER_STATE_FILE, config.WASHER_INTERVAL_S)
+                    if config.DRYER_STATE_FILE else None)
+    thermometer = Thermometer(publisher, tuya, washer_reader, dryer_reader)
     try:
         while True:
             try:

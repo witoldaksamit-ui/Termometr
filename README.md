@@ -15,6 +15,7 @@ Czujniki Tuya (pralnia, sypialnia, dwor) są odczytywane przez chmurę Tuya.
 | `display.py` | rysowanie skal temperatury i animacje na LED |
 | `colors.py` | palety kolorów obu skal |
 | `tuya_sensors.py` | odczyt czujników Tuya (pralnia, sypialnia, dwor) z chmury Tuya |
+| `dryer.py`, `suszarka_hon.py`, `suszarka.service` | suszarka z chmury hOn (osobna usługa) → `suszarka.txt` |
 | `washer.py` | odczyt pralki Candy (simply-Fi) przez lokalne API, zapis `pralka.txt` |
 | `publisher.py` | wysyłka `temperatures.txt`, `monkey.txt` i `temperatures_<nazwa>.txt` na GitHub |
 | `tools/led_test.py` | test sprzętu LED |
@@ -69,6 +70,19 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload
 sudo systemctl enable --now termometr
 journalctl -u termometr -f      # podgląd logów
+```
+
+### Suszarka (hOn) – osobna usługa
+
+Suszarkę czyta z chmury hOn `suszarka_hon.py` (biblioteka pyhOn, Python >= 3.10, uruchamiana przez `uv`),
+a Termometr wysyła jej stan jako `suszarka.txt`.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh          # jednorazowo (jako pi)
+echo '{"email": "adres@example.com", "password": "hasło"}' > hon.json && chmod 600 hon.json
+~/.local/bin/uv run --python 3.12 suszarka_hon.py         # test ręczny (Ctrl+C kończy)
+sudo cp suszarka.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now suszarka
+journalctl -u suszarka -f
 ```
 
 ## Test diod

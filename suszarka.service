@@ -1,0 +1,16 @@
+# Usługa odczytu suszarki z chmury hOn (suszarka_hon.py). Instalacja:
+#   sudo cp suszarka.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now suszarka
+[Unit]
+Description=Suszarka hOn -> suszarka_stan.json
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/Projekty/termometr
+ExecStart=/home/pi/.local/bin/uv run --python 3.12 suszarka_hon.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

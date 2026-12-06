@@ -2,3 +2,6 @@ __pycache__/
 *.log
 .env
 tinytuya.json
+hon.json
+suszarka_stan.json
+suszarka_stan.tmp

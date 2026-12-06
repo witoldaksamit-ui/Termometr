@@ -109,6 +109,10 @@ WASHER_KEY = "ifjnkliehcdaddgm"
 WASHER_FILE = "pralka.txt"   # linia: <czas>,<odpowiada 1/0>,<stan>,<faza>,<program>,<temp.>,<obroty>,<min do końca>,<błąd>,<zdalne 1/0>
 WASHER_INTERVAL_S = 60       # co ile sekund pytamy pralkę
 WASHER_RUNNING_PUBLISH_S = 300   # w trakcie prania zapis co tyle sekund (oraz zawsze przy zmianie stanu)
+# Suszarka (aplikacja hOn): stan czyta osobna usługa suszarka_hon.py (chmura hOn, Python >= 3.10)
+# i zapisuje go do DRYER_STATE_FILE; Termometr wysyła z niego suszarka.txt. None wyłącza.
+DRYER_STATE_FILE = "suszarka_stan.json"
+DRYER_FILE = "suszarka.txt"   # linia: <czas>,<łączność 1/0>,<stan>,<faza>,<program>,<poziom suszenia>,<min do końca>,<błąd>,<zdalne 1/0>
 TUYA_INTERVAL_S = 300                    # najczęściej co tyle sekund pytamy chmurę Tuya
 TUYA_FILE_PATTERN = "temperatures_{name}.txt"   # linia: <czas ISO, Warszawa>,<temperatura>,<wilgotność>
 TUYA_HISTORY_HOURS = 24                  # starsze linie są obcinane
