@@ -56,6 +56,7 @@ class Thermometer:
         new_dehumidifier = self.take_dehumidifier()
         new_thermostat = self.take_from_tuya("take_thermostat")
         new_trvs = self.take_from_tuya("take_trvs") or {}
+        new_plugs = self.take_from_tuya("take_plugs") or {}
         new_washer = self.poll_washer()
         new_dryer = self.poll_dryer()
         self.update_outdoor()
@@ -77,6 +78,8 @@ class Thermometer:
                 self.publisher.publish_thermostat(new_thermostat)
             for name, trv in new_trvs.items():
                 self.publisher.publish_trv(name, trv)
+            for name, plug in new_plugs.items():
+                self.publisher.publish_plug(name, plug)
             if new_washer is not None:
                 self.publisher.publish_washer(new_washer)
             if new_dryer is not None:
@@ -216,10 +219,10 @@ def main() -> None:
     dryer_reader = (dryer.DryerReader(Path(__file__).resolve().parent / config.DRYER_STATE_FILE, config.WASHER_INTERVAL_S)
                     if config.DRYER_STATE_FILE else None)
     trv_ctrl = None
-    if publisher is not None and tuya is not None and config.TRVS:
+    if publisher is not None and tuya is not None and (config.TRVS or config.PLUGS):
         trv_ctrl = trv_control.TrvController(publisher, tuya, config.TRVS, config.TRV_COMMAND_FILE,
                                              Path(__file__).resolve().parent / config.TRV_CONTROL_STATE,
-                                             config.TRV_CONTROL_INTERVAL_S)
+                                             config.TRV_CONTROL_INTERVAL_S, config.PLUGS, config.PLUG_COMMAND_FILE)
     thermometer = Thermometer(publisher, tuya, washer_reader, dryer_reader, trv_ctrl)
     try:
         while True:

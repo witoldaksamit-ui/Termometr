@@ -119,6 +119,20 @@ def trv_from_properties(properties: list) -> Optional[Trv]:
         return None
 
 
+class Plug(NamedTuple):
+    """Stan kontaktu (gniazdka) Tuya Wi-Fi."""
+    on: bool       # switch_1
+    online: bool   # czy kontakt jest połączony z chmurą
+
+
+def plug_from_device(result: dict) -> Optional[Plug]:
+    """Stan kontaktu z odpowiedzi /v1.0/devices/{id} (pola online i status); None, gdy brakuje danych."""
+    status = {item.get("code"): item.get("value") for item in result.get("status", [])}
+    if "switch_1" not in status:
+        return None
+    return Plug(on=bool(status["switch_1"]), online=bool(result.get("online", True)))
+
+
 def is_valid(temperature: float, humidity: float) -> bool:
     """Odczyt jest wiarygodny, gdy wilgotność mieści się w (0, 100] %.
     Temperatura 0 °C jest prawidłowa (zima), dlatego o odrzuceniu decyduje tylko wilgotność."""
@@ -128,7 +142,7 @@ def is_valid(temperature: float, humidity: float) -> bool:
 class TuyaReader:
     def __init__(self, config_file, devices: Dict[str, str], interval_s: float,
                  dehumidifier_id: Optional[str] = None, thermostat_id: Optional[str] = None,
-                 trvs: Optional[Dict[str, str]] = None) -> None:
+                 trvs: Optional[Dict[str, str]] = None, plugs: Optional[Dict[str, str]] = None) -> None:
         self._config_file = config_file
         self._devices = devices
         self._dehumidifier_id = dehumidifier_id
@@ -137,6 +151,8 @@ class TuyaReader:
         self._new_thermostat: Optional[Thermostat] = None      # nowy odczyt sterownika pieca, do odebrania
         self._trvs = trvs or {}
         self._new_trvs: Dict[str, Trv] = {}                     # nowe odczyty głowic, do odebrania
+        self._plugs = plugs or {}
+        self._new_plugs: Dict[str, Plug] = {}                   # nowe odczyty kontaktów, do odebrania
         self._trv_refresh_at: list = []   # time.monotonic() dodatkowych odczytów głowic (po poleceniu z aplikacji)
         self._interval_s = interval_s
         self._cloud = None
@@ -193,8 +209,35 @@ class TuyaReader:
         if self._thermostat_id:
             self._new_thermostat = self._read_shadow(cloud, "sterownik pieca", self._thermostat_id,
                                                      thermostat_from_properties)
-        self._read_trvs(cloud)
+        self._read_controlled(cloud)
         return readings
+
+    def _read_controlled(self, cloud) -> None:
+        """Urządzenia sterowane z aplikacji: głowice i kontakty."""
+        self._read_trvs(cloud)
+        self._read_plugs(cloud)
+
+    def _read_plugs(self, cloud) -> None:
+        for name, device_id in self._plugs.items():
+            try:
+                res = cloud.cloudrequest(f"/v1.0/devices/{device_id}")
+                if not res.get("success"):
+                    log.warning("Tuya kontakt %s: błąd odpowiedzi: %s", name, res)
+                    continue
+                plug = plug_from_device(res["result"])
+            except Exception as exc:
+                log.warning("Tuya kontakt %s: nie udało się odczytać: %s", name, exc)
+                continue
+            if plug is None:
+                log.warning("Tuya kontakt %s: niepełne dane", name)
+                continue
+            log.info("Tuya kontakt %s: %s", name, plug)
+            self._new_plugs[name] = plug
+
+    def take_plugs(self) -> Dict[str, Plug]:
+        """Zwraca nowe odczyty kontaktów (raz); pusty słownik, gdy ich nie było."""
+        states, self._new_plugs = self._new_plugs, {}
+        return states
 
     def _read_trvs(self, cloud) -> None:
         for name, device_id in self._trvs.items():
@@ -219,7 +262,7 @@ class TuyaReader:
         return True
 
     def refresh_trvs_after(self, *delays_s: float) -> None:
-        """Zaplanuj dodatkowe odczyty głowic (np. 20 s i 90 s po poleceniu), żeby szybko potwierdzić zmianę."""
+        """Zaplanuj dodatkowe odczyty głowic i kontaktów (np. 20 s i 90 s po poleceniu), żeby szybko potwierdzić zmianę."""
         now = time.monotonic()
         self._trv_refresh_at = sorted(self._trv_refresh_at + [now + d for d in delays_s])
 
@@ -260,12 +303,12 @@ class TuyaReader:
         """Odczytuje czujniki, jeśli od ostatniej próby minęło co najmniej interval_s.
         W przeciwnym razie zwraca pusty słownik (bez zapytań do chmury)."""
         now = time.monotonic()
-        if self._trv_refresh_at and now >= self._trv_refresh_at[0] and self._trvs:
+        if self._trv_refresh_at and now >= self._trv_refresh_at[0] and (self._trvs or self._plugs):
             self._trv_refresh_at = [t for t in self._trv_refresh_at if t > now]
             try:
-                self._read_trvs(self._get_cloud())
+                self._read_controlled(self._get_cloud())
             except Exception as exc:
-                log.warning("Tuya: dodatkowy odczyt głowic nieudany: %s", exc)
+                log.warning("Tuya: dodatkowy odczyt urządzeń sterowanych nieudany: %s", exc)
                 self._cloud = None
         if self._last_read and now - self._last_read < self._interval_s:
             return {}
@@ -280,4 +323,4 @@ def create_reader() -> Optional[TuyaReader]:
         log.warning("Brak pliku %s: odczyt czujników Tuya jest wyłączony", config.TUYA_CONFIG_FILE)
         return None
     return TuyaReader(config.TUYA_CONFIG_FILE, config.TUYA_DEVICES, config.TUYA_INTERVAL_S,
-                      config.DEHUMIDIFIER_ID, config.THERMOSTAT_ID, config.TRVS)
+                      config.DEHUMIDIFIER_ID, config.THERMOSTAT_ID, config.TRVS, config.PLUGS)

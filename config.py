@@ -109,6 +109,11 @@ TRV_FILE = "glowica_{}.txt"
 TRV_COMMAND_FILE = "sterowanie/glowica_{}.json"
 TRV_CONTROL_STATE = "sterowanie_stan.json"   # lokalnie: numery wykonanych poleceń
 TRV_CONTROL_INTERVAL_S = 30
+# Kontakty (gniazdka) Tuya Wi-Fi sterowane z aplikacji: nazwa -> ID urządzenia.
+# Plik kontakt_<nazwa>.txt, linia: <czas>,<włączony 1/0>,<online 1/0>; polecenia: sterowanie/kontakt_<nazwa>.json
+PLUGS = {"drukarka": "bf703e403b5ee268e2brzf"}
+PLUG_FILE = "kontakt_{}.txt"
+PLUG_COMMAND_FILE = "sterowanie/kontakt_{}.json"
 THERMOSTAT_FILE = "piec.txt"   # linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<tryb>,<bateria>,<łączność 1/0>,<błędy>,<włączony 1/0>   # linia: <czas>,<włączony 1/0>,<tryb>,<cel %>,<wentylator>,<wilgotność %>,<błędy>
 # Pralka Candy RapidÓ (simply-Fi) – lokalne API modułu Wi-Fi; WASHER_IP = None wyłącza
 # (ustaw w routerze stały adres IP pralki). Klucz XOR wyliczony z odpowiedzi pralki.
