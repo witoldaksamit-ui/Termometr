@@ -164,11 +164,12 @@ class GithubPublisher:
                  f"{int(state.battery_low)},{int(state.on)},{int(state.schedule)}")
         return self._append_recent(config.TRV_FILE.format(name), entry, now)
 
-    def publish_plug(self, name: str, plug) -> bool:
+    def publish_plug(self, name: str, plug, host_up=None) -> bool:
         """Dopisuje stan kontaktu do kontakt_<nazwa>.txt (ostatnie TUYA_HISTORY_HOURS godzin).
-        Kolumny: czas, włączony (1/0), online (1/0)."""
+        Kolumny: czas, włączony (1/0), kontakt online (1/0), urządzenie w sieci (1/0, puste gdy nie sprawdzamy)."""
         now = datetime.now(ZoneInfo(config.TIMEZONE)).replace(microsecond=0)
-        entry = f"{now.isoformat()},{int(plug.on)},{int(plug.online)}"
+        host = "" if host_up is None else int(host_up)
+        entry = f"{now.isoformat()},{int(plug.on)},{int(plug.online)},{host}"
         return self._append_recent(config.PLUG_FILE.format(name), entry, now)
 
     def publish_washer(self, st) -> bool:

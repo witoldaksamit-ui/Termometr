@@ -18,6 +18,7 @@ import tuya_sensors
 import washer
 import dryer
 import trv_control
+import netcheck
 from display import LedDisplay
 from publisher import GithubPublisher
 from tuya_sensors import TuyaReader
@@ -36,6 +37,8 @@ class Thermometer:
         self.washer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.dryer = dryer_reader
         self.trv_ctrl = trv_ctrl
+        self.hosts = netcheck.HostChecker(config.PLUG_HOSTS, config.PLUG_HOST_INTERVAL_S) if config.PLUG_HOSTS else None
+        self.last_plugs = {}   # ostatni stan kontaktów (do zapisu przy zmianie stanu sieci)
         self.dryer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.display: Optional[LedDisplay] = None
         # ostatnie znane odczyty (None do czasu pierwszego odczytu)
@@ -78,8 +81,13 @@ class Thermometer:
                 self.publisher.publish_thermostat(new_thermostat)
             for name, trv in new_trvs.items():
                 self.publisher.publish_trv(name, trv)
+            host_changes = self.hosts.poll_changes() if self.hosts else {}
             for name, plug in new_plugs.items():
-                self.publisher.publish_plug(name, plug)
+                self.last_plugs[name] = plug
+                self.publisher.publish_plug(name, plug, self.hosts.state.get(name) if self.hosts else None)
+            for name, up in host_changes.items():   # drukarka pojawiła się / zniknęła z sieci – zapis od razu
+                if name in self.last_plugs and name not in new_plugs:
+                    self.publisher.publish_plug(name, self.last_plugs[name], up)
             if new_washer is not None:
                 self.publisher.publish_washer(new_washer)
             if new_dryer is not None:
