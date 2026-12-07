@@ -95,12 +95,22 @@ class WasherTracker:
     """Decyduje, kiedy zapisać stan na GitHub: od razu przy zmianie stanu/fazy/błędu/łączności,
     a w trakcie prania także co `running_every_s` (aktualny czas do końca)."""
 
-    def __init__(self, running_every_s: int = 300) -> None:
+    def __init__(self, running_every_s: int = 300, offline_after: int = 3) -> None:
         self.running_every_s = running_every_s
+        self.offline_after = offline_after   # tyle kolejnych braków odpowiedzi = naprawdę wyłączona
         self._last_key = None
         self._last_write = 0.0
+        self._offline_count = 0
 
-    def should_publish(self, st: WasherState) -> bool:
+    def should_publish(self, st) -> bool:
+        # moduł Wi-Fi pralki potrafi na minutę zniknąć z sieci w trakcie prania – pojedynczy
+        # brak odpowiedzi nie jest "wyłączeniem", dopiero offline_after kolejnych
+        if not st.online:
+            self._offline_count += 1
+            if self._last_key is not None and self._last_key[0] and self._offline_count < self.offline_after:
+                return False
+        else:
+            self._offline_count = 0
         key = (st.online, st.state, st.phase, st.error, st.remote)
         now = time.monotonic()
         changed = key != self._last_key
