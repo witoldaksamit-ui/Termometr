@@ -7,7 +7,7 @@ zegarek Garmin), więc nie zmieniaj go bez sprawdzenia, kto je czyta:
   monkey.txt               - trzy linie:             <salon> / <zewnątrz> / <HH:MM:SS>
   temperatures_<nazwa>.txt - jedna linia na pomiar:  <czas ISO, Warszawa>,<temperatura>,<wilgotność>[,<bateria>]
                              (salon z Aqara oraz czujniki Tuya, tylko ostatnie TUYA_HISTORY_HOURS godzin)
-  osuszacz.txt, piec.txt, glowica_<nazwa>.txt, kontakt_<nazwa>.txt, pralka.txt, suszarka.txt - stany urządzeń (kolumny opisane w config.py), ostatnie 24 h
+  osuszacz.txt, piec.txt, glowica_<nazwa>.txt, pralka.txt, suszarka.txt - stany urządzeń (kolumny opisane w config.py), ostatnie 24 h
 """
 
 import logging
@@ -163,14 +163,6 @@ class GithubPublisher:
         entry = (f"{now.isoformat()},{state.temperature},{state.target},{int(state.heating)},{opening},"
                  f"{int(state.battery_low)},{int(state.on)},{int(state.schedule)}")
         return self._append_recent(config.TRV_FILE.format(name), entry, now)
-
-    def publish_plug(self, name: str, plug, host_up=None) -> bool:
-        """Dopisuje stan kontaktu do kontakt_<nazwa>.txt (ostatnie TUYA_HISTORY_HOURS godzin).
-        Kolumny: czas, włączony (1/0), kontakt online (1/0), urządzenie w sieci (1/0, puste gdy nie sprawdzamy)."""
-        now = datetime.now(ZoneInfo(config.TIMEZONE)).replace(microsecond=0)
-        host = "" if host_up is None else int(host_up)
-        entry = f"{now.isoformat()},{int(plug.on)},{int(plug.online)},{host}"
-        return self._append_recent(config.PLUG_FILE.format(name), entry, now)
 
     def publish_washer(self, st) -> bool:
         """Dopisuje stan pralki do pralka.txt (ostatnie TUYA_HISTORY_HOURS godzin).

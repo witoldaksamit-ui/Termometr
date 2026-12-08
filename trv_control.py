@@ -1,4 +1,4 @@
-"""Sterowanie głowicami termostatycznymi i kontaktami z aplikacji (przez plik na GitHubie).
+"""Sterowanie głowicami termostatycznymi z aplikacji (przez plik na GitHubie).
 
 Aplikacja zapisuje polecenie do sterowanie/glowica_<pokój>.json w repozytorium z danymi, np.:
     {"seq": 1765060000000, "target": 21.0}          nastawa 21,0 °C
@@ -8,8 +8,6 @@ Aplikacja zapisuje polecenie do sterowanie/glowica_<pokój>.json w repozytorium 
 CONTROL_INTERVAL_S sprawdza pliki, wykonuje każde nowe polecenie jeden raz (numer ostatnio
 wykonanego trzyma w pliku lokalnym) i od razu odczytuje głowicę, żeby aplikacja zobaczyła zmianę.
 Polecenia starsze niż MAX_AGE_S są pomijane (np. wysłane, gdy Pi było wyłączone).
-
-Kontakty (gniazdka): sterowanie/kontakt_<nazwa>.json, np. {"seq": ..., "on": true}.
 
 Klucze Tuya zostają na Pi – aplikacja zna tylko token do zapisu repozytorium z danymi.
 """
@@ -43,21 +41,13 @@ def command_to_properties(cmd: dict) -> Dict[str, object]:
     return props
 
 
-def plug_command_to_properties(cmd: dict) -> Dict[str, object]:
-    """Polecenie dla kontaktu -> DP Tuya (switch_1)."""
-    return {"switch_1": cmd["on"]} if isinstance(cmd.get("on"), bool) else {}
-
-
 class TrvController:
     def __init__(self, publisher, tuya, trvs: Dict[str, str], command_path: str, state_file: Path,
-                 interval_s: int = 30, plugs: Optional[Dict[str, str]] = None,
-                 plug_command_path: str = "sterowanie/kontakt_{}.json") -> None:
+                 interval_s: int = 30) -> None:
         self.publisher = publisher
         self.tuya = tuya
-        # urządzenia sterowane: klucz stanu -> (ID urządzenia, plik polecenia, przeliczenie polecenia na DP)
-        self.devices = {name: (dev, command_path.format(name), command_to_properties) for name, dev in trvs.items()}
-        for name, dev in (plugs or {}).items():
-            self.devices["kontakt_" + name] = (dev, plug_command_path.format(name), plug_command_to_properties)
+        self.trvs = trvs
+        self.command_path = command_path      # np. "sterowanie/glowica_{}.json"
         self.state_file = state_file
         self.interval_s = interval_s
         self._last_poll: Optional[float] = None
@@ -80,21 +70,21 @@ class TrvController:
         if self._last_poll is not None and now - self._last_poll < self.interval_s:
             return
         self._last_poll = now
-        for room, (device_id, path, to_props) in self.devices.items():
+        for room, device_id in self.trvs.items():
             try:
-                self._check(room, device_id, path, to_props)
+                self._check(room, device_id)
             except Exception:
-                log.exception("Sterowanie %s: błąd", room)
+                log.exception("Sterowanie głowicą %s: błąd", room)
 
-    def _check(self, room: str, device_id: str, path: str, to_props) -> None:
-        text = self.publisher.read_file(path)
+    def _check(self, room: str, device_id: str) -> None:
+        text = self.publisher.read_file(self.command_path.format(room))
         if not text:
             return
         try:
             cmd = json.loads(text)
             seq = int(cmd["seq"])
         except (ValueError, KeyError, TypeError):
-            log.warning("Sterowanie %s: nieprawidłowe polecenie: %.200s", room, text)
+            log.warning("Sterowanie głowicą %s: nieprawidłowe polecenie: %.200s", room, text)
             return
         if seq <= self._applied.get(room, 0):
             return
@@ -102,12 +92,12 @@ class TrvController:
         self._save_state()
         age = time.time() - seq / 1000
         if age > MAX_AGE_S:
-            log.info("Sterowanie %s: pomijam stare polecenie (%d min): %s", room, age // 60, cmd)
+            log.info("Sterowanie głowicą %s: pomijam stare polecenie (%d min): %s", room, age // 60, cmd)
             return
-        props = to_props(cmd)
+        props = command_to_properties(cmd)
         if not props:
-            log.warning("Sterowanie %s: nic do wykonania w %s", room, cmd)
+            log.warning("Sterowanie głowicą %s: nic do wykonania w %s", room, cmd)
             return
-        log.info("Sterowanie %s: %s -> %s", room, cmd, props)
+        log.info("Sterowanie głowicą %s: %s -> %s", room, cmd, props)
         if self.tuya.issue(device_id, props):
             self.tuya.refresh_trvs_after(20, 90)
