@@ -112,7 +112,7 @@ TRV_CONTROL_INTERVAL_S = 30
 THERMOSTAT_FILE = "piec.txt"   # linia: <czas>,<temp.>,<nastawa>,<grzeje 1/0>,<tryb>,<bateria>,<łączność 1/0>,<błędy>,<włączony 1/0>   # linia: <czas>,<włączony 1/0>,<tryb>,<cel %>,<wentylator>,<wilgotność %>,<błędy>
 # Pralka Candy RapidÓ (simply-Fi) – lokalne API modułu Wi-Fi; WASHER_IP = None wyłącza
 # (ustaw w routerze stały adres IP pralki). Klucz XOR wyliczony z odpowiedzi pralki.
-WASHER_IP = "192.168.68.61"
+WASHER_IP = "192.168.68.53"
 WASHER_KEY = "ifjnkliehcdaddgm"
 WASHER_FILE = "pralka.txt"   # linia: <czas>,<odpowiada 1/0>,<stan>,<faza>,<program>,<temp.>,<obroty>,<min do końca>,<błąd>,<zdalne 1/0>
 WASHER_INTERVAL_S = 60       # co ile sekund pytamy pralkę
