@@ -18,6 +18,7 @@ import tuya_sensors
 import washer
 import dryer
 import trv_control
+import plug_meter
 from display import LedDisplay
 from publisher import GithubPublisher
 from tuya_sensors import TuyaReader
@@ -36,6 +37,7 @@ class Thermometer:
         self.washer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.dryer = dryer_reader
         self.trv_ctrl = trv_ctrl
+        self.dryer_meter: Optional[plug_meter.PlugMeter] = None   # ustawiane w main()
         self.dryer_tracker = washer.WasherTracker(config.WASHER_RUNNING_PUBLISH_S)
         self.display: Optional[LedDisplay] = None
         # ostatnie znane odczyty (None do czasu pierwszego odczytu)
@@ -57,6 +59,8 @@ class Thermometer:
         new_thermostat = self.take_from_tuya("take_thermostat")
         new_trvs = self.take_from_tuya("take_trvs") or {}
         new_washer = self.poll_washer()
+        if self.dryer_meter is not None:
+            self.dryer_meter.poll_if_due()   # moc suszarki z gniazdka i licznik energii
         new_dryer = self.poll_dryer()
         self.update_outdoor()
 
@@ -80,7 +84,8 @@ class Thermometer:
             if new_washer is not None:
                 self.publisher.publish_washer(new_washer)
             if new_dryer is not None:
-                self.publisher.publish_dryer(new_dryer)
+                m = self.dryer_meter
+                self.publisher.publish_dryer(new_dryer, m.power_w if m else None, m.energy_wh if m else None)
 
         self.loops += 1
         if self.loops >= config.PUBLISH_EVERY_N_LOOPS:
@@ -221,6 +226,10 @@ def main() -> None:
                                              Path(__file__).resolve().parent / config.TRV_CONTROL_STATE,
                                              config.TRV_CONTROL_INTERVAL_S)
     thermometer = Thermometer(publisher, tuya, washer_reader, dryer_reader, trv_ctrl)
+    if config.DRYER_PLUG and tuya is not None:
+        thermometer.dryer_meter = plug_meter.PlugMeter(
+            config.DRYER_PLUG["id"], config.DRYER_PLUG["ip"], config.DRYER_PLUG["version"], tuya.local_key,
+            Path(__file__).resolve().parent / config.DRYER_PLUG_STATE, config.DRYER_PLUG_INTERVAL_S)
     try:
         while True:
             try:

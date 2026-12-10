@@ -176,15 +176,18 @@ class GithubPublisher:
             entry = f"{now.isoformat()},0,,,,,,,,"
         return self._append_recent(config.WASHER_FILE, entry, now)
 
-    def publish_dryer(self, st) -> bool:
+    def publish_dryer(self, st, power_w=None, energy_wh=None) -> bool:
         """Dopisuje stan suszarki do suszarka.txt (ostatnie TUYA_HISTORY_HOURS godzin).
-        Kolumny: czas, łączność (1/0), stan, faza, program, poziom suszenia, min do końca, błąd, zdalne (1/0)."""
+        Kolumny: czas, łączność (1/0), stan, faza, program, poziom suszenia, min do końca, błąd, zdalne (1/0),
+        moc z gniazdka (W), licznik energii gniazdka (Wh) – dwie ostatnie puste, gdy brak pomiaru."""
         now = datetime.now(ZoneInfo(config.TIMEZONE)).replace(microsecond=0)
+        meter = (f",{'' if power_w is None else round(power_w, 1)},"
+                 f"{'' if energy_wh is None else round(energy_wh, 1)}")
         if st.online:
             entry = (f"{now.isoformat()},1,{st.state},{st.phase},{st.program},{st.level},"
-                     f"{st.remaining},{st.error},{int(st.remote)}")
+                     f"{st.remaining},{st.error},{int(st.remote)}{meter}")
         else:
-            entry = f"{now.isoformat()},0,,,,,,,"
+            entry = f"{now.isoformat()},0,,,,,,,{meter}"
         return self._append_recent(config.DRYER_FILE, entry, now)
 
     def _append_recent(self, path: str, entry: str, now: datetime) -> bool:

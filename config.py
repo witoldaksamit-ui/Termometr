@@ -120,7 +120,12 @@ WASHER_RUNNING_PUBLISH_S = 300   # w trakcie prania zapis co tyle sekund (oraz z
 # Suszarka (aplikacja hOn): stan czyta osobna usługa suszarka_hon.py (chmura hOn, Python >= 3.10)
 # i zapisuje go do DRYER_STATE_FILE; Termometr wysyła z niego suszarka.txt. None wyłącza.
 DRYER_STATE_FILE = "suszarka_stan.json"
-DRYER_FILE = "suszarka.txt"   # linia: <czas>,<łączność 1/0>,<stan>,<faza>,<program>,<poziom suszenia>,<min do końca>,<błąd>,<zdalne 1/0>
+DRYER_FILE = "suszarka.txt"   # linia: <czas>,<łączność 1/0>,<stan>,<faza>,<program>,<poziom suszenia>,<min do końca>,<błąd>,<zdalne 1/0>,<moc W>,<licznik energii Wh>
+# Gniazdko Tuya z pomiarem mocy, do którego podłączona jest suszarka (odczyt lokalny, protokół 3.5).
+# Licznik energii w Wh (rośnie bez końca) trzymany w DRYER_PLUG_STATE; zużycie cyklu = różnica licznika.
+DRYER_PLUG = {"id": "bf703e403b5ee268e2brzf", "ip": "192.168.68.57", "version": 3.5}
+DRYER_PLUG_STATE = "gniazdko_suszarka.json"
+DRYER_PLUG_INTERVAL_S = 20
 TUYA_INTERVAL_S = 300                    # najczęściej co tyle sekund pytamy chmurę Tuya
 TUYA_FILE_PATTERN = "temperatures_{name}.txt"   # linia: <czas ISO, Warszawa>,<temperatura>,<wilgotność>
 TUYA_HISTORY_HOURS = 24                  # starsze linie są obcinane

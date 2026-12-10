@@ -196,6 +196,17 @@ class TuyaReader:
         self._read_trvs(cloud)
         return readings
 
+    def local_key(self, device_id: str) -> Optional[str]:
+        """Klucz lokalny urządzenia (do odczytu w sieci domowej) pobrany z chmury Tuya; None przy błędzie."""
+        try:
+            for dev in self._get_cloud().getdevices() or []:
+                if dev.get("id") == device_id:
+                    return dev.get("key")
+        except Exception as exc:
+            log.warning("Tuya: nie udało się pobrać klucza lokalnego %s: %s", device_id, exc)
+            self._cloud = None
+        return None
+
     def _read_trvs(self, cloud) -> None:
         for name, device_id in self._trvs.items():
             trv = self._read_shadow(cloud, f"głowica {name}", device_id, trv_from_properties)
